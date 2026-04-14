@@ -49,6 +49,8 @@ class Api::V1::Accounts::AgendaController < Api::V1::Accounts::BaseController
   end
 
   def show
+    return render json: { error: 'invalid event id' }, status: :bad_request unless valid_event_id?(params[:id])
+
     with_service { |svc| render_event_result(svc.fetch_event(params[:id])) }
   end
 
@@ -60,6 +62,8 @@ class Api::V1::Accounts::AgendaController < Api::V1::Accounts::BaseController
   end
 
   def update
+    return render json: { error: 'invalid event id' }, status: :bad_request unless valid_event_id?(params[:id])
+
     attrs, error = build_event_attrs(create: false)
     return render json: { error: error }, status: :unprocessable_entity if error
 
@@ -67,6 +71,8 @@ class Api::V1::Accounts::AgendaController < Api::V1::Accounts::BaseController
   end
 
   def destroy
+    return render json: { error: 'invalid event id' }, status: :bad_request unless valid_event_id?(params[:id])
+
     with_service do |svc|
       result = svc.delete_event(params[:id])
       if result[:error]
@@ -124,10 +130,10 @@ class Api::V1::Accounts::AgendaController < Api::V1::Accounts::BaseController
 
     if attrs[:start_time] && attrs[:end_time] && !attrs[:all_day]
       begin
-        start_t = Time.parse(attrs[:start_time].to_s)
-        end_t = Time.parse(attrs[:end_time].to_s)
+        start_t = Time.zone.parse(attrs[:start_time].to_s)
+        end_t = Time.zone.parse(attrs[:end_time].to_s)
         return [nil, 'end_time must be after start_time'] if end_t <= start_t
-      rescue ArgumentError
+      rescue ArgumentError, TypeError
         return [nil, 'invalid start_time or end_time']
       end
     end
@@ -135,6 +141,12 @@ class Api::V1::Accounts::AgendaController < Api::V1::Accounts::BaseController
     [attrs, nil]
   end
 
+
+  # Google Calendar event IDs are base32hex-encoded, up to 1024 chars per API docs.
+  # Reject anything that can't possibly be a valid ID before it reaches the SDK.
+  def valid_event_id?(id)
+    id.present? && id.match?(/\A[a-v0-9_]{1,1024}\z/i)
+  end
 
   def check_agenda_authorization
     raise Pundit::NotAuthorizedError unless Current.account_user

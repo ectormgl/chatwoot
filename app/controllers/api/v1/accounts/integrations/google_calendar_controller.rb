@@ -26,7 +26,12 @@ class Api::V1::Accounts::Integrations::GoogleCalendarController < Api::V1::Accou
 
     require 'net/http'
     uri = URI('https://oauth2.googleapis.com/revoke')
-    Net::HTTP.post_form(uri, token: token)
+    Net::HTTP.start(uri.host, uri.port, use_ssl: true,
+                                        verify_mode: OpenSSL::SSL::VERIFY_PEER,
+                                        open_timeout: 3,
+                                        read_timeout: 3) do |http|
+      http.post(uri.path, URI.encode_www_form(token: token))
+    end
   rescue StandardError => e
     Rails.logger.warn("[GoogleCalendar] refresh token revoke failed: #{e.message}")
   end

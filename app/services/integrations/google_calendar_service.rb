@@ -38,19 +38,47 @@ module Integrations
       log_error(:reauth_required, e)
       { error: 'Reauthentication required. Please reconnect Google Calendar.', error_code: :reauth_required, events: [] }
     rescue Google::Apis::AuthorizationError => e
-      handle_auth_error(e)
+      # Clear stored tokens so subsequent calls immediately return configured? == false
+      # instead of retrying with a known-bad access token.
+      @credential.update!(access_token: nil, refresh_token: nil, token_expires_at: nil)
+      log_error(:reauth_required, e)
+      { error: 'Reauthentication required. Please reconnect Google Calendar.', error_code: :reauth_required, events: [] }
     rescue Google::Apis::ClientError => e
+      # A 404 here means the calendar_id itself is stale (deleted or from a different OAuth
+      # client). Recover once: re-bootstrap to find or create the correct calendar, then retry.
+      if e.status_code == 404 && !@stale_calendar_recovered
+        Rails.logger.warn(
+          "[GoogleCalendar] calendar_id not found during list_events, re-bootstrapping " \
+          "account_id=#{@account.id} calendar_id=#{@credential.calendar_id}"
+        )
+        @credential.update!(calendar_id: nil)
+        @stale_calendar_recovered = true
+        new_id = bootstrap_app_calendar!
+        return fetch_events(start_date: start_date, end_date: end_date) if new_id.present?
+      end
       { error: e.message, events: [] }
     end
 
     def bootstrap_app_calendar!(summary: 'Chatwoot Agenda', time_zone: 'America/Sao_Paulo')
-      # Idempotent: skip if we already own a real Google calendar id.
-      return @credential.calendar_id if @credential.calendar_id.to_s.include?('@group.calendar.google.com')
-
       load_google_sdk!
       @calendar ||= Google::Apis::CalendarV3::CalendarService.new
       refresh_token_if_needed!
       authorize_client!
+
+      # Optimistic short-circuit: if the stored id looks valid, verify it's still accessible
+      # before trusting it. A stale id (deleted calendar or different OAuth client) returns 404.
+      if @credential.calendar_id.to_s.include?('@group.calendar.google.com')
+        begin
+          @calendar.get_calendar(@credential.calendar_id)
+          return @credential.calendar_id
+        rescue Google::Apis::ClientError => e
+          Rails.logger.warn(
+            "[GoogleCalendar] stored calendar_id no longer accessible (#{e.status_code}), " \
+            "re-discovering account_id=#{@account.id}"
+          )
+          @credential.update!(calendar_id: nil)
+        end
+      end
 
       # Scenario B recovery: calendar_id lost from DB but calendar still exists on Google.
       # calendar.app.created binds calendars to our OAuth client — same app + same Google
@@ -76,6 +104,9 @@ module Integrations
 
     def update_event(event_id, attrs)
       with_calendar do
+        # GET + PUT (full replace). If the event was modified externally between these
+        # two calls the intermediate change is lost. Acceptable for MVP; use patch_event
+        # with ETag if conflict-safety becomes a requirement.
         existing = @calendar.get_event(@credential.calendar_id, event_id)
         event = build_event(existing, attrs)
         result = @calendar.update_event(@credential.calendar_id, event_id, event)
@@ -213,11 +244,12 @@ module Integrations
         event.end = build_event_time(attrs[:end_time], all_day) if attrs[:end_time]
       end
 
-      if attrs[:professional] || attrs[:service]
+      if attrs.key?(:professional) || attrs.key?(:service)
         props = event.extended_properties || Google::Apis::CalendarV3::Event::ExtendedProperties.new
         private_props = props.private_properties || {}
-        private_props['professional'] = attrs[:professional] if attrs[:professional]
-        private_props['service'] = attrs[:service] if attrs[:service]
+        # Use key? so callers can explicitly clear a field by passing nil/empty string.
+        private_props['professional'] = attrs[:professional].to_s if attrs.key?(:professional)
+        private_props['service'] = attrs[:service].to_s if attrs.key?(:service)
         props.private_properties = private_props
         event.extended_properties = props
       end
@@ -230,7 +262,7 @@ module Integrations
       if all_day
         edt.date = value.is_a?(Date) ? value.to_s : Date.parse(value.to_s).to_s
       else
-        edt.date_time = value.is_a?(Time) ? value.iso8601 : Time.parse(value.to_s).iso8601
+        edt.date_time = value.is_a?(Time) ? value.iso8601 : Time.zone.parse(value.to_s).iso8601
       end
       edt
     end
