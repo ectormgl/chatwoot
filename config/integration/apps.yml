@@ -69,6 +69,12 @@ notion:
   i18n_key: notion
   hook_type: account
   allow_multiple_hooks: false
+google_calendar:
+  id: google_calendar
+  logo: google_calendar.png
+  i18n_key: google_calendar
+  hook_type: account
+  allow_multiple_hooks: false
 slack:
   id: slack
   logo: slack.png

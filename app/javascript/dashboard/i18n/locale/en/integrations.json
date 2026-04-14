@@ -386,6 +386,19 @@
         "CONFIRM": "Yes, delete",
         "CANCEL": "Cancel"
       }
+    },
+    "GOOGLE_CALENDAR": {
+      "HEADER": "Google Calendar",
+      "DESCRIPTION": "Connect Google Calendar so Chatwoot can manage appointments in a dedicated app-owned calendar. Chatwoot only sees the calendar it creates and never reads your personal events.",
+      "CONNECTED_AS": "Connected as",
+      "CALENDAR_ID": "App calendar",
+      "ERROR": "Could not connect to Google Calendar. Please try again.",
+      "DELETE": {
+        "TITLE": "Disconnect Google Calendar?",
+        "MESSAGE": "This removes stored tokens. The app-owned Google calendar itself will remain in your Google account and can be deleted manually if you wish.",
+        "CONFIRM": "Yes, disconnect",
+        "CANCEL": "Cancel"
+      }
     }
   },
   "CAPTAIN": {

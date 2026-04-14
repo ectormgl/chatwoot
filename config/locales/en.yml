@@ -363,6 +363,10 @@ en:
       name: 'LeadSquared'
       short_description: 'Sync your contacts and conversations with LeadSquared CRM.'
       description: 'Sync your contacts and conversations with LeadSquared CRM. This integration automatically creates leads in LeadSquared when new contacts are added, and logs conversation activity to provide your sales team with complete context.'
+    google_calendar:
+      name: 'Google Calendar'
+      short_description: 'Sync appointments to a dedicated Chatwoot calendar.'
+      description: 'Connect Google Calendar so Chatwoot can create and manage appointments in a dedicated app-owned calendar. Uses restricted scopes (calendar.app.created and calendarlist.readonly), so Chatwoot only touches the calendar it creates and never reads your personal events.'
   captain:
     copilot_message_required: Message is required
     copilot_error: 'Please connect an assistant to this inbox to use Copilot'

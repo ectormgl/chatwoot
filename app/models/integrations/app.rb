@@ -60,6 +60,8 @@ class Integrations::App
       account.feature_enabled?('crm_integration')
     when 'notion'
       notion_enabled?(account)
+    when 'google_calendar'
+      GlobalConfigService.load('GOOGLE_OAUTH_CLIENT_ID', nil).present?
     else
       true
     end
@@ -84,6 +86,8 @@ class Integrations::App
       account.webhooks.exists?
     when 'dashboard_apps'
       account.dashboard_apps.exists?
+    when 'google_calendar'
+      account.google_calendar_credential&.fully_provisioned? || false
     else
       account.hooks.exists?(app_id: id)
     end

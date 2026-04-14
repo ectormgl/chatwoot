@@ -1,0 +1,27 @@
+{
+  "AGENDA": {
+    "TITLE": "Agenda",
+    "LOADING": "Carregando eventos...",
+    "NOT_CONFIGURED_TITLE": "Google Calendar não configurado",
+    "NOT_CONFIGURED_MESSAGE": "Entre em contato com o administrador para configurar a integração com o Google Calendar.",
+    "ERROR_TITLE": "Erro ao carregar agenda",
+    "RETRY": "Tentar novamente",
+    "TODAY": "Hoje",
+    "DAY": "Dia",
+    "WEEK": "Semana",
+    "MONTH": "Mês",
+    "FILTER_PROFESSIONAL": "Filtrar por profissional",
+    "FILTER_SERVICE": "Filtrar por serviço",
+    "CLEAR_FILTERS": "Limpar filtros",
+    "NO_EVENTS": "Nenhum evento encontrado",
+    "ALL_PROFESSIONALS": "Todos os profissionais",
+    "ALL_SERVICES": "Todos os serviços",
+    "EVENT_DETAILS": "Detalhes do evento",
+    "LOCATION": "Local",
+    "DESCRIPTION": "Descrição",
+    "ATTENDEES": "Participantes",
+    "ORGANIZER": "Organizador",
+    "OPEN_IN_GOOGLE": "Abrir no Google Calendar",
+    "MORE_EVENTS": "mais eventos"
+  }
+}

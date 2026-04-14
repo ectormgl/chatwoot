@@ -122,6 +122,10 @@ Rails.application.routes.draw do
               resources :inbox_limits, only: [:create, :update, :destroy]
             end
           end
+          # Agenda / Google Calendar integration
+          resources :agenda, only: [:index] do
+            get :integration_config, on: :collection
+          end
           resources :campaigns, only: [:index, :create, :show, :update, :destroy]
           resources :dashboard_apps, only: [:index, :show, :create, :update, :destroy]
           namespace :channels do
@@ -287,6 +291,10 @@ Rails.application.routes.draw do
             resource :authorization, only: [:create]
           end
 
+          namespace :google_calendar do
+            resource :authorization, only: [:create]
+          end
+
           namespace :instagram do
             resource :authorization, only: [:create]
           end
@@ -345,6 +353,7 @@ Rails.application.routes.draw do
                 delete :destroy
               end
             end
+            resource :google_calendar, controller: 'google_calendar', only: [:show, :destroy]
           end
           resources :working_hours, only: [:update]
 
@@ -603,6 +612,7 @@ Rails.application.routes.draw do
 
   get 'microsoft/callback', to: 'microsoft/callbacks#show'
   get 'google/callback', to: 'google/callbacks#show'
+  get 'google_calendar/callback', to: 'google_calendar/callbacks#show'
   get 'instagram/callback', to: 'instagram/callbacks#show'
   get 'tiktok/callback', to: 'tiktok/callbacks#show'
   get 'notion/callback', to: 'notion/callbacks#show'

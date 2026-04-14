@@ -1,6 +1,7 @@
 import { createStore } from 'vuex';
 
 import accounts from './modules/accounts';
+import agenda from './modules/agenda';
 import agentBots from './modules/agentBots';
 import agentCapacityPolicies from './modules/agentCapacityPolicies';
 import agents from './modules/agents';
@@ -64,6 +65,7 @@ const plugins = [];
 export default createStore({
   modules: {
     accounts,
+    agenda,
     agentBots,
     agentCapacityPolicies,
     agents,

@@ -8,6 +8,7 @@ import DashboardApps from './DashboardApps/Index.vue';
 import Slack from './Slack.vue';
 import Linear from './Linear.vue';
 import Notion from './Notion.vue';
+import GoogleCalendar from './GoogleCalendar.vue';
 import Shopify from './Shopify.vue';
 
 export default {
@@ -77,6 +78,15 @@ export default {
             permissions: ['administrator'],
           },
           props: route => ({ code: route.query.code }),
+        },
+        {
+          path: 'google_calendar',
+          name: 'settings_integrations_google_calendar',
+          component: GoogleCalendar,
+          meta: {
+            permissions: ['administrator'],
+          },
+          props: route => ({ error: route.query.error }),
         },
         {
           path: 'shopify',

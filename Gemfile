@@ -55,6 +55,8 @@ gem 'aws-sdk-s3', require: false
 # we wanted updated version of faraday which is a dependency for slack-ruby-client
 gem 'azure-storage-blob', git: 'https://github.com/chatwoot/azure-storage-ruby', branch: 'chatwoot', require: false
 gem 'google-cloud-storage', '>= 1.48.0', require: false
+gem 'google-apis-calendar_v3', '~> 0.30'
+gem 'googleauth', '~> 1.8'
 gem 'image_processing'
 
 ##-- for actionmailbox --##

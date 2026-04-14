@@ -450,6 +450,13 @@ const menuItems = computed(() => {
       ],
     },
     {
+      name: 'Agenda',
+      label: t('SIDEBAR.AGENDA'),
+      icon: 'i-lucide-calendar-days',
+      to: accountScopedRoute('agenda_dashboard'),
+      activeOn: ['agenda_dashboard'],
+    },
+    {
       name: 'Companies',
       label: t('SIDEBAR.COMPANIES'),
       icon: 'i-lucide-building-2',

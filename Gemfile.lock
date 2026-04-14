@@ -356,6 +356,8 @@ GEM
       activesupport (>= 6.1)
     gmail_xoauth (0.4.3)
       oauth (>= 0.3.6)
+    google-apis-calendar_v3 (0.53.0)
+      google-apis-core (>= 0.15.0, < 2.a)
     google-apis-core (0.15.1)
       addressable (~> 2.5, >= 2.5.1)
       googleauth (~> 1.9)
@@ -1074,9 +1076,11 @@ DEPENDENCIES
   foreman
   geocoder
   gmail_xoauth
+  google-apis-calendar_v3 (~> 0.30)
   google-cloud-dialogflow-v2 (>= 0.24.0)
   google-cloud-storage (>= 1.48.0)
   google-cloud-translate-v3 (>= 0.7.0)
+  googleauth (~> 1.8)
   groupdate
   grpc
   haikunator
