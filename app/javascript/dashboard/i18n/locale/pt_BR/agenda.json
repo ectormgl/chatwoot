@@ -7,6 +7,8 @@
     "ERROR_TITLE": "Erro ao carregar agenda",
     "RETRY": "Tentar novamente",
     "TODAY": "Hoje",
+    "PREVIOUS": "Anterior",
+    "NEXT": "Próximo",
     "DAY": "Dia",
     "WEEK": "Semana",
     "MONTH": "Mês",
@@ -22,6 +24,23 @@
     "ATTENDEES": "Participantes",
     "ORGANIZER": "Organizador",
     "OPEN_IN_GOOGLE": "Abrir no Google Calendar",
-    "MORE_EVENTS": "mais eventos"
+    "MORE_EVENTS": "mais eventos",
+    "NEW_EVENT": "Novo Evento",
+    "EDIT_EVENT": "Editar Evento",
+    "DELETE_EVENT": "Excluir Evento",
+    "CREATE_EVENT": "Criar Evento",
+    "UPDATE_EVENT": "Atualizar",
+    "CANCEL": "Cancelar",
+    "EVENT_TITLE": "Título do Evento",
+    "EVENT_START": "Início",
+    "EVENT_END": "Fim",
+    "ALL_DAY": "Dia inteiro",
+    "PROFESSIONAL": "Profissional",
+    "SERVICE": "Serviço",
+    "CONFIRM_DELETE": "Tem certeza que deseja excluir este evento? Esta ação não pode ser desfeita.",
+    "ERROR_TITLE_REQUIRED": "O título é obrigatório.",
+    "EVENT_CREATED": "Evento criado com sucesso",
+    "EVENT_UPDATED": "Evento atualizado com sucesso",
+    "EVENT_DELETED": "Evento excluído com sucesso"
   }
 }

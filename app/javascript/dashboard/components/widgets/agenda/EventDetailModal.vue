@@ -9,9 +9,35 @@ export default {
     event: { type: Object, required: true },
   },
 
-  emits: ['close'],
+  emits: ['close', 'edit', 'delete'],
+
+  data() {
+    return {
+      confirmingDelete: false,
+      deleting: false,
+      deleteError: null,
+    };
+  },
 
   methods: {
+    async confirmDelete() {
+      this.deleting = true;
+      this.deleteError = null;
+      try {
+        const result = await this.$store.dispatch(
+          'agenda/deleteEvent',
+          this.event.id
+        );
+        if (result.success) {
+          this.$emit('close');
+        } else {
+          this.deleteError = result.error;
+          this.confirmingDelete = false;
+        }
+      } finally {
+        this.deleting = false;
+      }
+    },
     formatDateTime(timeStr) {
       if (!timeStr) return '';
       if (!timeStr.includes('T')) {
@@ -122,6 +148,57 @@ export default {
           <span class="text-base i-lucide-external-link" />
           {{ $t('AGENDA.OPEN_IN_GOOGLE') }}
         </a>
+      </div>
+
+      <!-- Delete confirmation -->
+      <div
+        v-if="confirmingDelete"
+        class="flex flex-col gap-3 p-3 border rounded-lg border-n-ruby-6 bg-n-ruby-2"
+      >
+        <p class="m-0 text-sm font-medium text-n-ruby-11">
+          {{ $t('AGENDA.CONFIRM_DELETE') }}
+        </p>
+        <p v-if="deleteError" class="m-0 text-xs text-n-ruby-11">
+          {{ deleteError }}
+        </p>
+        <div class="flex gap-2">
+          <woot-button
+            variant="clear"
+            size="small"
+            @click="confirmingDelete = false"
+          >
+            {{ $t('AGENDA.CANCEL') }}
+          </woot-button>
+          <woot-button
+            variant="danger"
+            size="small"
+            :is-loading="deleting"
+            @click="confirmDelete"
+          >
+            {{ $t('AGENDA.DELETE_EVENT') }}
+          </woot-button>
+        </div>
+      </div>
+
+      <!-- Action buttons -->
+      <div class="flex items-center justify-end gap-2 pt-3 border-t border-n-weak">
+        <woot-button
+          variant="clear"
+          size="small"
+          :icon="'i-lucide-pencil'"
+          @click="$emit('edit', event)"
+        >
+          {{ $t('AGENDA.EDIT_EVENT') }}
+        </woot-button>
+        <woot-button
+          variant="clear"
+          size="small"
+          class="text-n-ruby-11 hover:bg-n-ruby-3"
+          :icon="'i-lucide-trash-2'"
+          @click="confirmingDelete = true"
+        >
+          {{ $t('AGENDA.DELETE_EVENT') }}
+        </woot-button>
       </div>
     </div>
   </woot-modal>

@@ -19,6 +19,22 @@ class AgendaAPI extends ApiClient {
   getConfig() {
     return axios.get(`${this.url}/integration_config`);
   }
+
+  getEvent(id) {
+    return axios.get(`${this.url}/${id}`);
+  }
+
+  createEvent(data) {
+    return axios.post(this.url, data);
+  }
+
+  updateEvent(id, data) {
+    return axios.patch(`${this.url}/${id}`, data);
+  }
+
+  deleteEvent(id) {
+    return axios.delete(`${this.url}/${id}`);
+  }
 }
 
 export default new AgendaAPI();

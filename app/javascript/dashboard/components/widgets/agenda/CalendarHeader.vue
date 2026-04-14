@@ -21,6 +21,7 @@ export default {
     'changeView',
     'filterProfessional',
     'filterService',
+    'newEvent',
   ],
 
   computed: {
@@ -86,6 +87,15 @@ export default {
     </div>
 
     <div class="flex flex-wrap items-center gap-2">
+      <button
+        type="button"
+        class="inline-flex items-center gap-1.5 h-8 px-3 text-sm font-medium transition rounded-md bg-n-brand text-white hover:bg-n-brand/90"
+        @click="$emit('newEvent')"
+      >
+        <span class="text-sm i-lucide-plus" />
+        {{ $t('AGENDA.NEW_EVENT') }}
+      </button>
+
       <select
         v-if="professionals.length"
         :value="selectedProfessional || ''"

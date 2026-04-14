@@ -7,6 +7,8 @@
     "ERROR_TITLE": "Error loading agenda",
     "RETRY": "Try again",
     "TODAY": "Today",
+    "PREVIOUS": "Previous",
+    "NEXT": "Next",
     "DAY": "Day",
     "WEEK": "Week",
     "MONTH": "Month",
@@ -22,6 +24,23 @@
     "ATTENDEES": "Attendees",
     "ORGANIZER": "Organizer",
     "OPEN_IN_GOOGLE": "Open in Google Calendar",
-    "MORE_EVENTS": "more events"
+    "MORE_EVENTS": "more events",
+    "NEW_EVENT": "New Event",
+    "EDIT_EVENT": "Edit Event",
+    "DELETE_EVENT": "Delete Event",
+    "CREATE_EVENT": "Create Event",
+    "UPDATE_EVENT": "Update",
+    "CANCEL": "Cancel",
+    "EVENT_TITLE": "Event Title",
+    "EVENT_START": "Start",
+    "EVENT_END": "End",
+    "ALL_DAY": "All day",
+    "PROFESSIONAL": "Professional",
+    "SERVICE": "Service",
+    "CONFIRM_DELETE": "Are you sure you want to delete this event? This action cannot be undone.",
+    "ERROR_TITLE_REQUIRED": "Title is required.",
+    "EVENT_CREATED": "Event created successfully",
+    "EVENT_UPDATED": "Event updated successfully",
+    "EVENT_DELETED": "Event deleted successfully"
   }
 }

@@ -4,6 +4,7 @@ import CalendarHeader from '../../../components/widgets/agenda/CalendarHeader.vu
 import WeekView from '../../../components/widgets/agenda/WeekView.vue';
 import MonthView from '../../../components/widgets/agenda/MonthView.vue';
 import EventDetailModal from '../../../components/widgets/agenda/EventDetailModal.vue';
+import EventFormModal from '../../../components/widgets/agenda/EventFormModal.vue';
 
 export default {
   name: 'AgendaView',
@@ -13,11 +14,14 @@ export default {
     WeekView,
     MonthView,
     EventDetailModal,
+    EventFormModal,
   },
 
   data() {
     return {
-      selectedEvent: null,
+      selectedEvent: null,   // EventDetailModal target
+      formEvent: null,        // EventFormModal target (null = create, object = edit)
+      showForm: false,
     };
   },
 
@@ -77,6 +81,27 @@ export default {
       this.selectedEvent = null;
     },
 
+    openCreateForm() {
+      this.formEvent = null;
+      this.showForm = true;
+    },
+
+    openEditForm(event) {
+      // Close detail modal first, then open form with existing event
+      this.selectedEvent = null;
+      this.formEvent = event;
+      this.showForm = true;
+    },
+
+    closeForm() {
+      this.showForm = false;
+      this.formEvent = null;
+    },
+
+    onFormSaved() {
+      this.closeForm();
+    },
+
     goToDay(date) {
       this.setSelectedDate(date);
       this.setViewType('day');
@@ -100,6 +125,7 @@ export default {
       @change-view="setViewType"
       @filter-professional="filterByProfessional"
       @filter-service="filterByService"
+      @new-event="openCreateForm"
     />
 
     <section class="flex-1 min-h-0 overflow-hidden px-4 pb-4">
@@ -163,10 +189,20 @@ export default {
       </div>
     </section>
 
+    <!-- Event detail (read + edit/delete entry points) -->
     <EventDetailModal
       v-if="selectedEvent"
       :event="selectedEvent"
       @close="closeEventDetail"
+      @edit="openEditForm"
+    />
+
+    <!-- Create / Edit form -->
+    <EventFormModal
+      v-if="showForm"
+      :event="formEvent"
+      @close="closeForm"
+      @saved="onFormSaved"
     />
   </div>
 </template>

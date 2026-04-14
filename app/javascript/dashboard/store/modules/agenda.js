@@ -12,12 +12,16 @@ const state = {
   selectedProfessional: null,
   selectedService: null,
   isLoading: false,
+  isSaving: false,
   isConfigured: false,
   error: null,
+  saveError: null,
 };
 
 const getters = {
   getEvents: s => s.events,
+  isSaving: s => s.isSaving,
+  getSaveError: s => s.saveError,
   getEventsByDate: s => date => {
     const dateStr = format(date, 'yyyy-MM-dd');
     return s.events.filter(event => {
@@ -136,6 +140,57 @@ const actions = {
     commit('SET_SERVICE_FILTER', null);
     dispatch('fetchEvents');
   },
+
+  async createEvent({ commit, dispatch }, eventData) {
+    commit('SET_SAVING', true);
+    commit('SET_SAVE_ERROR', null);
+    try {
+      await AgendaAPI.createEvent(eventData);
+      await dispatch('fetchEvents');
+      return { success: true };
+    } catch (error) {
+      const msg =
+        error.response?.data?.error || error.message || 'Failed to create event';
+      commit('SET_SAVE_ERROR', msg);
+      return { success: false, error: msg };
+    } finally {
+      commit('SET_SAVING', false);
+    }
+  },
+
+  async updateEvent({ commit, dispatch }, { id, ...eventData }) {
+    commit('SET_SAVING', true);
+    commit('SET_SAVE_ERROR', null);
+    try {
+      await AgendaAPI.updateEvent(id, eventData);
+      await dispatch('fetchEvents');
+      return { success: true };
+    } catch (error) {
+      const msg =
+        error.response?.data?.error || error.message || 'Failed to update event';
+      commit('SET_SAVE_ERROR', msg);
+      return { success: false, error: msg };
+    } finally {
+      commit('SET_SAVING', false);
+    }
+  },
+
+  async deleteEvent({ commit, dispatch }, id) {
+    commit('SET_SAVING', true);
+    commit('SET_SAVE_ERROR', null);
+    try {
+      await AgendaAPI.deleteEvent(id);
+      await dispatch('fetchEvents');
+      return { success: true };
+    } catch (error) {
+      const msg =
+        error.response?.data?.error || error.message || 'Failed to delete event';
+      commit('SET_SAVE_ERROR', msg);
+      return { success: false, error: msg };
+    } finally {
+      commit('SET_SAVING', false);
+    }
+  },
 };
 
 const mutations = {
@@ -165,6 +220,12 @@ const mutations = {
   },
   SET_SERVICE_FILTER(s, service) {
     s.selectedService = service;
+  },
+  SET_SAVING(s, isSaving) {
+    s.isSaving = isSaving;
+  },
+  SET_SAVE_ERROR(s, error) {
+    s.saveError = error;
   },
 };
 
