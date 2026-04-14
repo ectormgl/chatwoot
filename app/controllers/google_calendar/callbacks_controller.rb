@@ -27,6 +27,11 @@ class GoogleCalendar::CallbacksController < ApplicationController
     )
     cred.save!
     @credential = cred
+    Rails.logger.info(
+      "[GoogleCalendar] credential persisted account_id=#{account.id} " \
+      "refresh_token_present=#{cred.refresh_token.present?} " \
+      "expires_at=#{cred.token_expires_at&.iso8601}"
+    )
   end
 
   def bootstrap_calendar!

@@ -1,5 +1,7 @@
 module Integrations
   class GoogleCalendarService
+    class ReauthRequiredError < StandardError; end
+
     def initialize(account)
       @account = account
       @credential = account.google_calendar_credential
@@ -32,6 +34,9 @@ module Integrations
       )
 
       format_events(events.items)
+    rescue ReauthRequiredError => e
+      log_error(:reauth_required, e)
+      { error: 'Reauthentication required. Please reconnect Google Calendar.', error_code: :reauth_required, events: [] }
     rescue Google::Apis::AuthorizationError => e
       handle_auth_error(e)
     rescue Google::Apis::ClientError => e
@@ -47,10 +52,49 @@ module Integrations
       refresh_token_if_needed!
       authorize_client!
 
+      # Scenario B recovery: calendar_id lost from DB but calendar still exists on Google.
+      # calendar.app.created binds calendars to our OAuth client — same app + same Google
+      # account always sees its app-created calendars regardless of gap.
+      if (existing_id = find_existing_app_calendar(summary))
+        @credential.update!(calendar_id: existing_id)
+        return existing_id
+      end
+
       new_cal = Google::Apis::CalendarV3::Calendar.new(summary: summary, time_zone: time_zone)
       created = @calendar.insert_calendar(new_cal)
       @credential.update!(calendar_id: created.id)
       created.id
+    end
+
+    def create_event(attrs)
+      with_calendar do
+        event = build_event(Google::Apis::CalendarV3::Event.new, attrs)
+        result = @calendar.insert_event(@credential.calendar_id, event)
+        { event: format_event(result), error: nil }
+      end
+    end
+
+    def update_event(event_id, attrs)
+      with_calendar do
+        existing = @calendar.get_event(@credential.calendar_id, event_id)
+        event = build_event(existing, attrs)
+        result = @calendar.update_event(@credential.calendar_id, event_id, event)
+        { event: format_event(result), error: nil }
+      end
+    end
+
+    def delete_event(event_id)
+      with_calendar do
+        @calendar.delete_event(@credential.calendar_id, event_id)
+        { event: nil, error: nil }
+      end
+    end
+
+    def fetch_event(event_id)
+      with_calendar do
+        result = @calendar.get_event(@credential.calendar_id, event_id)
+        { event: format_event(result), error: nil }
+      end
     end
 
     def fetch_events_for_day(date)
@@ -87,6 +131,10 @@ module Integrations
 
     def refresh_token_if_needed!
       return unless @credential.token_expired?
+      raise ReauthRequiredError, 'Missing refresh token' if @credential.refresh_token.blank?
+
+      old_expiry = @credential.token_expires_at
+      started_at = Time.current
 
       auth = Google::Auth::UserRefreshCredentials.new(
         client_id: ENV.fetch('GOOGLE_OAUTH_CLIENT_ID', nil),
@@ -96,10 +144,95 @@ module Integrations
 
       auth.fetch_access_token!
 
-      @credential.update!(
-        access_token: auth.access_token,
-        token_expires_at: Time.current + auth.expires_in.seconds
+      new_expiry = Time.current + auth.expires_in.seconds
+      @credential.update!(access_token: auth.access_token, token_expires_at: new_expiry)
+
+      Rails.logger.info(
+        "[GoogleCalendar] token refreshed account_id=#{@account.id} " \
+        "old_expiry=#{old_expiry&.iso8601} new_expiry=#{new_expiry.iso8601} " \
+        "latency_ms=#{((Time.current - started_at) * 1000).round}"
       )
+    rescue Signet::AuthorizationError, Google::Apis::AuthorizationError => e
+      Rails.logger.error("[GoogleCalendar] refresh failed account_id=#{@account.id}: #{e.message}")
+      @credential.update!(access_token: nil, refresh_token: nil, token_expires_at: nil)
+      raise ReauthRequiredError, 'Refresh token revoked or expired'
+    end
+
+    def find_existing_app_calendar(summary)
+      list = @calendar.list_calendar_lists
+      entry = list.items&.find { |i| i.summary == summary }
+      entry&.id
+    rescue Google::Apis::Error => e
+      Rails.logger.warn("[GoogleCalendar] list_calendar_lists failed: #{e.message}")
+      nil
+    end
+
+    def with_calendar
+      return { event: nil, error: 'Google Calendar not configured', error_code: :not_configured } unless configured?
+      return { event: nil, error: 'App calendar not provisioned. Reconnect Google Calendar.', error_code: :not_configured } if @credential.calendar_id.blank?
+
+      load_google_sdk!
+      @calendar ||= Google::Apis::CalendarV3::CalendarService.new
+      refresh_token_if_needed!
+      authorize_client!
+
+      yield
+    rescue ReauthRequiredError => e
+      log_error(:reauth_required, e)
+      { event: nil, error: 'Reauthentication required. Please reconnect Google Calendar.', error_code: :reauth_required }
+    rescue Google::Apis::AuthorizationError => e
+      log_error(:unauthorized, e)
+      { event: nil, error: 'Authorization error', error_code: :unauthorized }
+    rescue Google::Apis::RateLimitError => e
+      log_error(:rate_limited, e)
+      { event: nil, error: 'Google API rate limit', error_code: :rate_limited }
+    rescue Google::Apis::ClientError => e
+      code = e.status_code == 404 ? :not_found : :client_error
+      log_error(code, e)
+      { event: nil, error: e.message, error_code: code }
+    rescue Google::Apis::ServerError => e
+      log_error(:server_error, e)
+      { event: nil, error: 'Google API error', error_code: :server_error }
+    end
+
+    def log_error(code, error)
+      Rails.logger.error(
+        "[GoogleCalendar] error account_id=#{@account.id} calendar_id=#{@credential&.calendar_id} " \
+        "code=#{code} message=#{error.message}"
+      )
+    end
+
+    def build_event(event, attrs)
+      event.summary = attrs[:title] if attrs.key?(:title)
+      event.description = attrs[:description] if attrs.key?(:description)
+      event.location = attrs[:location] if attrs.key?(:location)
+
+      if attrs.key?(:start_time) || attrs.key?(:end_time) || attrs.key?(:all_day)
+        all_day = attrs[:all_day]
+        event.start = build_event_time(attrs[:start_time], all_day) if attrs[:start_time]
+        event.end = build_event_time(attrs[:end_time], all_day) if attrs[:end_time]
+      end
+
+      if attrs[:professional] || attrs[:service]
+        props = event.extended_properties || Google::Apis::CalendarV3::Event::ExtendedProperties.new
+        private_props = props.private_properties || {}
+        private_props['professional'] = attrs[:professional] if attrs[:professional]
+        private_props['service'] = attrs[:service] if attrs[:service]
+        props.private_properties = private_props
+        event.extended_properties = props
+      end
+
+      event
+    end
+
+    def build_event_time(value, all_day)
+      edt = Google::Apis::CalendarV3::EventDateTime.new
+      if all_day
+        edt.date = value.is_a?(Date) ? value.to_s : Date.parse(value.to_s).to_s
+      else
+        edt.date_time = value.is_a?(Time) ? value.iso8601 : Time.parse(value.to_s).iso8601
+      end
+      edt
     end
 
     def format_events(items)

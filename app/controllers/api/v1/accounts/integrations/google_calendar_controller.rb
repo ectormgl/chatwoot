@@ -11,7 +11,23 @@ class Api::V1::Accounts::Integrations::GoogleCalendarController < Api::V1::Accou
   end
 
   def destroy
-    Current.account.google_calendar_credential&.destroy!
+    cred = Current.account.google_calendar_credential
+    return head :ok if cred.blank?
+
+    revoke_refresh_token(cred.refresh_token)
+    cred.update!(access_token: nil, refresh_token: nil, token_expires_at: nil)
     head :ok
+  end
+
+  private
+
+  def revoke_refresh_token(token)
+    return if token.blank?
+
+    require 'net/http'
+    uri = URI('https://oauth2.googleapis.com/revoke')
+    Net::HTTP.post_form(uri, token: token)
+  rescue StandardError => e
+    Rails.logger.warn("[GoogleCalendar] refresh token revoke failed: #{e.message}")
   end
 end

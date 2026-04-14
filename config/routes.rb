@@ -123,7 +123,7 @@ Rails.application.routes.draw do
             end
           end
           # Agenda / Google Calendar integration
-          resources :agenda, only: [:index] do
+          resources :agenda, only: [:index, :create, :show, :update, :destroy] do
             get :integration_config, on: :collection
           end
           resources :campaigns, only: [:index, :create, :show, :update, :destroy]
