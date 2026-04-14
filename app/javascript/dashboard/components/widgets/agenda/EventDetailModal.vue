@@ -162,43 +162,43 @@ export default {
           {{ deleteError }}
         </p>
         <div class="flex gap-2">
-          <woot-button
-            variant="clear"
-            size="small"
+          <button
+            type="button"
+            class="inline-flex items-center justify-center h-7 px-3 text-xs font-medium transition border rounded-md cursor-pointer border-n-weak bg-n-solid-1 text-n-slate-12 hover:bg-n-solid-2"
             @click="confirmingDelete = false"
           >
             {{ $t('AGENDA.CANCEL') }}
-          </woot-button>
-          <woot-button
-            variant="danger"
-            size="small"
-            :is-loading="deleting"
+          </button>
+          <button
+            type="button"
+            class="inline-flex items-center justify-center h-7 px-3 text-xs font-medium text-white transition rounded-md cursor-pointer bg-n-ruby-9 hover:bg-n-ruby-10 disabled:opacity-50"
+            :disabled="deleting"
             @click="confirmDelete"
           >
+            <span v-if="deleting" class="text-xs i-lucide-loader-circle animate-spin mr-1" />
             {{ $t('AGENDA.DELETE_EVENT') }}
-          </woot-button>
+          </button>
         </div>
       </div>
 
       <!-- Action buttons -->
       <div class="flex items-center justify-end gap-2 pt-3 border-t border-n-weak">
-        <woot-button
-          variant="clear"
-          size="small"
-          :icon="'i-lucide-pencil'"
+        <button
+          type="button"
+          class="inline-flex items-center gap-1.5 h-8 px-3 text-sm font-medium transition border rounded-md cursor-pointer border-n-weak bg-n-solid-1 text-n-slate-12 hover:bg-n-solid-2"
           @click="$emit('edit', event)"
         >
+          <span class="text-sm i-lucide-pencil" />
           {{ $t('AGENDA.EDIT_EVENT') }}
-        </woot-button>
-        <woot-button
-          variant="clear"
-          size="small"
-          class="text-n-ruby-11 hover:bg-n-ruby-3"
-          :icon="'i-lucide-trash-2'"
+        </button>
+        <button
+          type="button"
+          class="inline-flex items-center gap-1.5 h-8 px-3 text-sm font-medium transition border rounded-md cursor-pointer border-n-ruby-6 text-n-ruby-11 hover:bg-n-ruby-3"
           @click="confirmingDelete = true"
         >
+          <span class="text-sm i-lucide-trash-2" />
           {{ $t('AGENDA.DELETE_EVENT') }}
-        </woot-button>
+        </button>
       </div>
     </div>
   </woot-modal>

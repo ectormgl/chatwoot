@@ -160,9 +160,13 @@ export default {
             {{ $t('AGENDA.ERROR_TITLE') }}
           </h3>
           <p class="max-w-md m-0 text-sm">{{ error }}</p>
-          <woot-button size="small" @click="fetchEvents">
+          <button
+            type="button"
+            class="inline-flex items-center h-8 px-4 text-sm font-medium transition border rounded-md cursor-pointer border-n-weak bg-n-solid-1 text-n-slate-12 hover:bg-n-solid-2"
+            @click="fetchEvents"
+          >
             {{ $t('AGENDA.RETRY') }}
-          </woot-button>
+          </button>
         </div>
 
         <template v-else>

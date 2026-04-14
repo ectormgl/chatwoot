@@ -296,12 +296,21 @@ export default {
       <div
         class="flex items-center justify-end gap-2 pt-3 border-t border-n-weak"
       >
-        <woot-button variant="clear" type="button" @click="$emit('close')">
+        <button
+          type="button"
+          class="inline-flex items-center justify-center h-8 px-4 text-sm font-medium transition border rounded-md cursor-pointer border-n-weak bg-n-solid-1 text-n-slate-12 hover:bg-n-solid-2"
+          @click="$emit('close')"
+        >
           {{ $t('AGENDA.CANCEL') }}
-        </woot-button>
-        <woot-button type="submit" :is-loading="saving">
+        </button>
+        <button
+          type="submit"
+          class="inline-flex items-center justify-center h-8 px-4 text-sm font-medium text-white transition rounded-md cursor-pointer bg-n-brand hover:opacity-90 disabled:opacity-50"
+          :disabled="saving"
+        >
+          <span v-if="saving" class="text-sm i-lucide-loader-circle animate-spin mr-1.5" />
           {{ submitLabel }}
-        </woot-button>
+        </button>
       </div>
     </form>
   </woot-modal>
