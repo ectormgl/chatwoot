@@ -1,0 +1,170 @@
+================================================================================
+CHATWOOT + GOOGLE CALENDAR AGENDA - DEPLOYMENT SUMMARY
+================================================================================
+
+WHAT WAS IMPLEMENTED:
+================================================================================
+
+1. BACKEND (Ruby on Rails)
+   ✅ Security fixes: SSL verification, timeouts, timezone handling
+   ✅ Event ID validation
+   ✅ Stale calendar ID recovery
+   ✅ Token refresh instrumentation
+   ✅ Soft disconnect on OAuth (keeps calendar)
+   ✅ Auth error handling with token clearing
+   ✅ Full CRUD API endpoints (POST/PATCH/DELETE)
+
+2. FRONTEND (Vue 3 + Vuex)
+   ✅ EventFormModal.vue - Create/Edit form with all fields
+   ✅ EventDetailModal.vue - View + Edit/Delete buttons
+   ✅ CalendarHeader.vue - "New Event" button
+   ✅ Store actions - createEvent/updateEvent/deleteEvent
+   ✅ API client - CRUD methods
+   ✅ i18n - All UI strings (EN + PT_BR)
+   ✅ Native buttons (replaced woot-button issues)
+
+3. DEPLOYMENT
+   ✅ GitHub Actions CI/CD workflow (.github/workflows/deploy.yml)
+   ✅ Docker build (docker/Dockerfile - already existed)
+   ✅ docker-compose.deploy.yaml for VPS
+   ✅ .env.example template
+   ✅ Complete deployment guides
+
+4. DOCUMENTATION
+   ✅ docs/DEPLOYMENT_GUIDE.md - 250+ lines, step by step
+   ✅ docs/QUICK_START.md - Condensed checklist
+   ✅ Google Calendar icon URL provided
+
+
+FILES MODIFIED / CREATED:
+================================================================================
+
+Backend:
+  - app/services/integrations/google_calendar_service.rb
+  - app/controllers/api/v1/accounts/agenda_controller.rb
+  - app/controllers/api/v1/accounts/integrations/google_calendar_controller.rb
+  - app/controllers/google_calendar/callbacks_controller.rb
+
+Frontend:
+  - app/javascript/dashboard/api/agenda.js
+  - app/javascript/dashboard/store/modules/agenda.js
+  - app/javascript/dashboard/components/widgets/agenda/EventFormModal.vue (NEW)
+  - app/javascript/dashboard/components/widgets/agenda/EventDetailModal.vue
+  - app/javascript/dashboard/components/widgets/agenda/CalendarHeader.vue
+  - app/javascript/dashboard/routes/dashboard/agenda/Index.vue
+  - app/javascript/dashboard/i18n/locale/en/agenda.json
+  - app/javascript/dashboard/i18n/locale/pt_BR/agenda.json
+
+Deployment:
+  - .github/workflows/deploy.yml (UPDATED)
+  - docker-compose.deploy.yaml (NEW)
+  - .env.example (NEW)
+  - docs/DEPLOYMENT_GUIDE.md (NEW)
+  - docs/QUICK_START.md (NEW)
+  - docs/plans/PLAN_1_BACKEND_STABILIZATION.md (moved from root)
+  - docs/plans/PLAN_2_FRONTEND_CRUD_UI.md (moved from root)
+
+
+TO GET STARTED:
+================================================================================
+
+1. Read: docs/QUICK_START.md (condensed, 5 phases, ~40 min total)
+
+2. OR read: docs/DEPLOYMENT_GUIDE.md (detailed, all the "why" explained)
+
+3. Key steps:
+   a) Create GitHub secrets (DOCKER_USER, DOCKER_TOKEN, DEPLOY_HOST, etc)
+   b) SSH to DigitalOcean VPS and install Docker
+   c) Create .env file with your config
+   d) Run: docker-compose -f docker-compose.deploy.yaml up -d
+   e) Push code to `stage` branch → GitHub Actions auto-deploys
+
+
+GOOGLE CALENDAR ICON:
+================================================================================
+
+URL: https://upload.wikimedia.org/wikipedia/commons/thumb/a/a5/Google_Calendar_icon_%282020%29.svg/960px-Google_Calendar_icon_%282020%29.svg.png?_=20221106121915
+
+This is already referenced in your Agenda UI. No action needed.
+
+
+SECURITY CHECKLIST:
+================================================================================
+
+Backend:
+  ✅ SSL certificate verification on revoke calls
+  ✅ HTTP timeouts on external calls (3s)
+  ✅ Timezone parsing respects Rails config
+  ✅ Event IDs validated against format
+  ✅ Auth tokens cleared on error
+  ✅ Stale calendar IDs recovered automatically
+  ✅ Refresh token instrumented (logged)
+
+Deployment:
+  ✅ .env file (never commit, only on VPS)
+  ✅ Docker Hub repo set to Private
+  ✅ Secrets not hardcoded in workflows
+  ✅ SSH key used for VPS deployment (not password)
+  ✅ Docker image tagged by commit SHA (rollback support)
+
+
+WHAT TO DO NEXT:
+================================================================================
+
+Immediate (Day 1):
+  1. Follow QUICK_START.md checklist
+  2. Deploy to DigitalOcean VPS
+  3. Test create/edit/delete events
+  4. Test Google Calendar integration
+
+Short-term (Week 1):
+  1. Set up domain + SSL (Let's Encrypt)
+  2. Configure SMTP for emails
+  3. Set up daily database backups
+  4. Monitor logs for errors
+
+Medium-term (Month 1):
+  1. Add frontend overlapping event lanes (Plan 2 remaining)
+  2. Add event attendee management
+  3. Set up UptimeRobot monitoring
+  4. Load test before going live
+
+
+USEFUL COMMANDS:
+================================================================================
+
+# On VPS:
+ssh root@YOUR_VPS_IP
+
+# Inside /opt/chatwoot:
+docker-compose -f docker-compose.deploy.yaml logs -f rails
+docker-compose -f docker-compose.deploy.yaml restart rails
+docker-compose -f docker-compose.deploy.yaml down
+docker exec -it chatwoot-rails bash
+
+# GitHub Actions logs:
+GitHub repo → Actions tab → click latest workflow
+
+
+SUPPORT:
+================================================================================
+
+Backend issues? Check:
+  - docker-compose logs rails
+  - Look for "Google Calendar" in error messages
+  - Check `.env` variables are set
+
+Frontend issues? Check:
+  - Browser Dev Tools → Console
+  - Network tab for API calls
+  - Check i18n keys exist
+
+Deployment issues? Check:
+  - docs/DEPLOYMENT_GUIDE.md → Troubleshooting section
+  - GitHub Actions logs
+  - VPS disk space: df -h
+
+
+================================================================================
+END OF SUMMARY - You're ready to deploy! 🚀
+================================================================================

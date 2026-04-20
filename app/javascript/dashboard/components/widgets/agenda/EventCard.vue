@@ -20,18 +20,46 @@ const COLOR_STYLES = {
   11: { bg: '#f5bdbf', border: '#d50000', text: '#b71c1c' },
 };
 
+function hexWithAlpha(hex, alpha) {
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
 export default {
   name: 'EventCard',
 
   props: {
     event: { type: Object, required: true },
+    // false = flow in all-day strip (relative), true = absolute inside timed grid
+    positioned: { type: Boolean, default: true },
   },
 
   emits: ['click'],
 
   computed: {
     colorStyle() {
-      const c = COLOR_STYLES[this.event.color_id] || COLOR_STYLES.default;
+      // Per-event color_id takes priority (Google's 11-color palette)
+      if (this.event.color_id != null) {
+        const c = COLOR_STYLES[this.event.color_id] || COLOR_STYLES.default;
+        return {
+          backgroundColor: c.bg,
+          borderLeftColor: c.border,
+          color: c.text,
+        };
+      }
+      // Fallback: calendar background_color from Google CalendarListEntry
+      if (this.event.background_color) {
+        const hex = this.event.background_color;
+        return {
+          backgroundColor: hexWithAlpha(hex, 0.22),
+          borderLeftColor: hex,
+          color: '#1a1a1a',
+        };
+      }
+      // Default brand color
+      const c = COLOR_STYLES.default;
       return {
         backgroundColor: c.bg,
         borderLeftColor: c.border,
@@ -54,7 +82,8 @@ export default {
 <template>
   <button
     type="button"
-    class="absolute left-1 right-1 flex flex-col px-2 py-1 overflow-hidden text-left rounded-md border-l-[3px] shadow-sm cursor-pointer transition hover:shadow-md hover:z-10"
+    class="flex flex-col px-2 py-1 overflow-hidden text-left rounded-md border-l-[3px] shadow-sm cursor-pointer transition hover:shadow-md hover:z-10"
+    :class="positioned ? 'absolute left-1 right-1' : 'relative w-full'"
     :style="colorStyle"
     @click="$emit('click', event)"
   >

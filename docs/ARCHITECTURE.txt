@@ -1,0 +1,228 @@
+================================================================================
+                    CHATWOOT + GOOGLE CALENDAR ARCHITECTURE
+================================================================================
+
+LOCAL DEVELOPMENT
+================================================================================
+
+Your Local Machine
+    ├── Code changes
+    ├── Push to GitHub (stage branch)
+    └── Commit history
+
+
+GITHUB CI/CD PIPELINE
+================================================================================
+
+GitHub Actions Workflow (.github/workflows/deploy.yml)
+
+  Push to "stage" branch
+         ↓
+  ┌─────────────────────────────────┐
+  │ Setup Buildx & Login to DockerHub│
+  └─────────────────────────────────┘
+         ↓
+  ┌─────────────────────────────────┐
+  │ Build Docker Image              │
+  │ (docker/Dockerfile)             │
+  │ - Compile assets                │
+  │ - Install gems + npm packages   │
+  │ - Cache intermediate layers     │
+  └─────────────────────────────────┘
+         ↓
+  ┌─────────────────────────────────┐
+  │ Push to Docker Hub              │
+  │ yourusername/chatwoot-custom:   │
+  │   - latest (main tag)           │
+  │   - <commit-sha> (rollback tag) │
+  └─────────────────────────────────┘
+         ↓
+  ┌─────────────────────────────────┐
+  │ SSH into DigitalOcean VPS       │
+  │ (using SSH key from secrets)    │
+  └─────────────────────────────────┘
+         ↓
+  ┌─────────────────────────────────┐
+  │ Pull New Image                  │
+  │ Restart Containers              │
+  │ Run DB Migrations               │
+  └─────────────────────────────────┘
+
+
+VPS INFRASTRUCTURE (DigitalOcean)
+================================================================================
+
+/opt/chatwoot (on VPS)
+    ├── docker-compose.deploy.yaml
+    ├── .env (secrets, not committed)
+    ├── docker/
+    │   ├── Dockerfile
+    │   └── entrypoints/
+    │       ├── rails.sh
+    │       └── vite.sh
+    └── storage/ (volumes)
+
+          ┌─────────────────────────────────────────┐
+          │        Docker Containers                │
+          ├─────────────────────────────────────────┤
+          │                                         │
+          │  ┌──────────────────────────────────┐  │
+          │  │   rails (Port 3000)              │  │
+          │  │ - Rails app server               │  │
+          │  │ - Handles HTTP requests          │  │
+          │  │ - API endpoints                  │  │
+          │  └──────────────────────────────────┘  │
+          │                │                       │
+          │                ↓                       │
+          │  ┌──────────────────────────────────┐  │
+          │  │   sidekiq                        │  │
+          │  │ - Background jobs                │  │
+          │  │ - Email sending                  │  │
+          │  │ - Scheduled tasks                │  │
+          │  └──────────────────────────────────┘  │
+          │                │                       │
+          │                ↓                       │
+          │  ┌──────────────────────────────────┐  │
+          │  │   postgres:pg16                  │  │
+          │  │ - Database                       │  │
+          │  │ - Stores all data                │  │
+          │  │ - Volume: postgres_data         │  │
+          │  └──────────────────────────────────┘  │
+          │                ↑                       │
+          │                │                       │
+          │  ┌──────────────────────────────────┐  │
+          │  │   redis:7-alpine                 │  │
+          │  │ - Cache                          │  │
+          │  │ - Session store                  │  │
+          │  │ - Job queue                      │  │
+          │  │ - Volume: redis_data            │  │
+          │  └──────────────────────────────────┘  │
+          │                                         │
+          └─────────────────────────────────────────┘
+
+
+APPLICATION FLOW
+================================================================================
+
+FRONTEND (Vue 3 + Vite)
+    ├── CalendarHeader.vue
+    │   └── "New Event" button → openCreateForm()
+    ├── MonthView / WeekView
+    │   └── Click event → openEventDetail()
+    ├── EventDetailModal.vue
+    │   ├── Edit button → openEditForm()
+    │   └── Delete button → confirmDelete()
+    └── EventFormModal.vue (new)
+        └── Submit → createEvent() / updateEvent()
+
+             ↓ (HTTP API calls)
+
+BACKEND (Rails API)
+    ├── POST   /api/v1/accounts/:id/agenda
+    │   └── agenda#create → service.create_event → Google API
+    ├── PATCH  /api/v1/accounts/:id/agenda/:id
+    │   └── agenda#update → service.update_event → Google API
+    ├── DELETE /api/v1/accounts/:id/agenda/:id
+    │   └── agenda#destroy → service.delete_event → Google API
+    ├── GET    /api/v1/accounts/:id/agenda
+    │   └── agenda#index → service.fetch_events → Google API
+    └── GET    /api/v1/accounts/:id/agenda/:id
+        └── agenda#show → service.fetch_event → Google API
+
+             ↓ (OAuth 2.0)
+
+GOOGLE CALENDAR API
+    ├── calendar.app.created (read/write own calendar)
+    ├── calendar.calendarlist.readonly (list calendars)
+    └── Persisted in: google_calendar_credentials table
+
+
+DATA FLOW: CREATE EVENT
+================================================================================
+
+1. User fills form in EventFormModal
+        ↓
+2. Submit → store dispatch("agenda/createEvent", payload)
+        ↓
+3. API call: POST /api/v1/accounts/2/agenda
+        ↓
+4. Backend: agenda_controller#create
+        ↓
+5. Validate params & auth
+        ↓
+6. Call: Integrations::GoogleCalendarService.create_event(attrs)
+        ↓
+7. Check tokens, refresh if expired
+        ↓
+8. Build Event object
+        ↓
+9. Call: Google::Apis::CalendarV3::CalendarService.insert_event
+        ↓
+10. Google Calendar creates event
+        ↓
+11. Response: { event: format_event(result), error: nil }
+        ↓
+12. Frontend: dispatch("agenda/fetchEvents")
+        ↓
+13. List refreshed on calendar
+
+
+SECURITY LAYERS
+================================================================================
+
+Auth:
+  ✓ OAuth 2.0 with refresh tokens
+  ✓ Access tokens auto-refresh on expiry
+  ✓ Tokens encrypted in database (ActiveRecord encryption)
+
+Network:
+  ✓ SSL/TLS on all external calls
+  ✓ SSH key deployment (not passwords)
+  ✓ Secrets in GitHub Actions (not hardcoded)
+
+Input:
+  ✓ Event IDs validated against format
+  ✓ Parameters whitelisted (event_params permit list)
+  ✓ Times parsed with timezone awareness
+
+Data:
+  ✓ .env file never committed
+  ✓ Database credentials per VPS
+  ✓ Docker image tagged by commit SHA (audit trail)
+
+
+DEPLOYMENT STRATEGY
+================================================================================
+
+Automatic:
+  Push to "stage" → GitHub Actions builds & deploys (~5 min)
+
+Manual Rollback:
+  Edit .env: DOCKER_USER=yourusername/chatwoot-custom:PREVIOUS_SHA
+  Run: docker-compose pull && docker-compose up -d
+
+Blue-Green (future):
+  Run two stacks, switch traffic between them
+  Zero downtime deployments
+
+
+MONITORING
+================================================================================
+
+Logs:
+  docker-compose -f docker-compose.deploy.yaml logs -f rails
+
+Containers:
+  docker ps
+  docker stats
+
+Database:
+  docker exec chatwoot-postgres psql -U postgres -d chatwoot
+
+Cache:
+  docker exec chatwoot-redis redis-cli
+
+
+================================================================================
+END ARCHITECTURE DIAGRAM
+================================================================================

@@ -4,6 +4,8 @@ import { ptBR } from 'date-fns/locale';
 import EventCard from './EventCard.vue';
 
 const HOUR_HEIGHT = 56;
+// Brazil is permanently UTC-3 (DST abolished in 2019)
+const BRAZIL_OFFSET_MINUTES = -3 * 60;
 
 export default {
   name: 'WeekView',
@@ -66,14 +68,29 @@ export default {
       });
     },
 
+    getAllDayEventsForDay(day) {
+      return this.getEventsForDay(day).filter(e => e.all_day);
+    },
+
+    getTimedEventsForDay(day) {
+      return this.getEventsForDay(day).filter(e => !e.all_day);
+    },
+
+    // Returns minutes from midnight in Brazil timezone (UTC-3)
+    getBrazilMinutes(isoString) {
+      const date = parseISO(isoString);
+      const utcMinutes = date.getUTCHours() * 60 + date.getUTCMinutes();
+      return ((utcMinutes + BRAZIL_OFFSET_MINUTES) + 24 * 60) % (24 * 60);
+    },
+
     getEventStyle(event) {
-      if (!event.start_time || event.all_day) {
+      if (!event.start_time) {
         return { top: '0px', height: '28px' };
       }
       try {
+        const startMinutes = this.getBrazilMinutes(event.start_time);
         const startTime = parseISO(event.start_time);
         const endTime = event.end_time ? parseISO(event.end_time) : startTime;
-        const startMinutes = startTime.getHours() * 60 + startTime.getMinutes();
         const duration = differenceInMinutes(endTime, startTime) || 60;
         const top = (startMinutes / 60) * HOUR_HEIGHT;
         const height = Math.max((duration / 60) * HOUR_HEIGHT, 24);
@@ -88,6 +105,7 @@ export default {
 
 <template>
   <div class="flex flex-col w-full h-full min-h-0 overflow-hidden">
+    <!-- Day headers -->
     <div
       class="grid sticky top-0 z-10 border-b border-n-weak bg-n-background"
       :style="gridStyle"
@@ -113,6 +131,31 @@ export default {
       </div>
     </div>
 
+    <!-- All-day strip -->
+    <div
+      class="grid border-b border-n-weak bg-n-background"
+      :style="gridStyle"
+    >
+      <div class="flex items-start justify-end pr-2 pt-1 min-h-[32px]">
+        <span class="text-[10px] text-n-slate-10 leading-none">Todo o dia</span>
+      </div>
+      <div
+        v-for="day in weekDays"
+        :key="day.toISOString() + '-allday'"
+        class="border-l border-n-weak p-0.5 flex flex-col gap-0.5 min-h-[32px]"
+        :class="isToday(day) ? 'bg-n-brand/[0.03]' : ''"
+      >
+        <EventCard
+          v-for="event in getAllDayEventsForDay(day)"
+          :key="event.id"
+          :event="event"
+          :positioned="false"
+          @click="$emit('eventClick', event)"
+        />
+      </div>
+    </div>
+
+    <!-- Timed grid -->
     <div
       ref="scrollArea"
       class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden"
@@ -142,7 +185,7 @@ export default {
             :style="{ height: `${hourHeight}px` }"
           />
           <EventCard
-            v-for="event in getEventsForDay(day)"
+            v-for="event in getTimedEventsForDay(day)"
             :key="event.id"
             :event="event"
             :style="getEventStyle(event)"

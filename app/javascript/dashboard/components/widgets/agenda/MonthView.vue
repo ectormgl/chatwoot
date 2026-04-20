@@ -69,7 +69,22 @@ export default {
       return isSameDay(date, this.selectedDate);
     },
     eventColorClass(event) {
-      return EVENT_COLORS[event.color_id] || EVENT_COLORS.default;
+      // Only return Tailwind class when color_id is set and no hex fallback needed
+      if (event.color_id != null) return EVENT_COLORS[event.color_id] || EVENT_COLORS.default;
+      if (event.background_color) return '';
+      return EVENT_COLORS.default;
+    },
+    eventColorInlineStyle(event) {
+      if (event.color_id != null || !event.background_color) return {};
+      const hex = event.background_color;
+      const r = parseInt(hex.slice(1, 3), 16);
+      const g = parseInt(hex.slice(3, 5), 16);
+      const b = parseInt(hex.slice(5, 7), 16);
+      return {
+        backgroundColor: `rgba(${r}, ${g}, ${b}, 0.22)`,
+        borderLeftColor: hex,
+        color: '#1a1a1a',
+      };
     },
     getEventsForDay(date) {
       const dayStr = format(date, 'yyyy-MM-dd');
@@ -123,8 +138,9 @@ export default {
             v-for="event in getEventsForDay(day.date).slice(0, 3)"
             :key="event.id"
             type="button"
-            class="px-1.5 py-0.5 text-[11px] text-left truncate rounded-sm transition hover:opacity-80"
+            class="px-1.5 py-0.5 text-[11px] text-left truncate rounded-sm border-l-2 transition hover:opacity-80"
             :class="eventColorClass(event)"
+            :style="eventColorInlineStyle(event)"
             @click.stop="$emit('eventClick', event)"
           >
             {{ event.title }}

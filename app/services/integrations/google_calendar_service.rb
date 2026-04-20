@@ -288,9 +288,26 @@ module Integrations
         organizer: event.organizer&.email,
         html_link: event.html_link,
         color_id: event.color_id,
+        # background_color is the calendar's default color (hex, e.g. "#a4bdfc").
+        # Only used by the frontend when color_id is nil (event inherits calendar color).
+        background_color: calendar_background_color,
         professional: extract_professional(event),
         service: extract_service(event)
       }
+    end
+
+    # Fetches and memoizes the calendar's background color hex (e.g. "#a4bdfc").
+    # Returns nil on error — non-fatal, frontend falls back to brand color.
+    def calendar_background_color
+      return @calendar_bg_color if defined?(@calendar_bg_color)
+
+      @calendar_bg_color = begin
+        entry = @calendar.get_calendar_list(@credential.calendar_id)
+        entry.background_color
+      rescue Google::Apis::Error => e
+        Rails.logger.warn("[GoogleCalendar] could not fetch calendar color: #{e.message}")
+        nil
+      end
     end
 
     def parse_event_time(time_obj)
