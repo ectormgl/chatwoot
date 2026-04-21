@@ -1,4 +1,17 @@
 services:
+  nginx:
+    image: nginx:alpine
+    container_name: chatwoot-nginx
+    restart: always
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - rails
+    networks:
+      - chatwoot
+
   rails:
     image: ${DOCKER_USER}/chatwoot-custom:latest
     container_name: chatwoot-rails
@@ -20,8 +33,6 @@ services:
       FRONTEND_URL: ${FRONTEND_URL}
       GOOGLE_OAUTH_CLIENT_ID: ${GOOGLE_OAUTH_CLIENT_ID}
       GOOGLE_OAUTH_CLIENT_SECRET: ${GOOGLE_OAUTH_CLIENT_SECRET}
-    ports:
-      - "3000:3000"
     volumes:
       - storage_data:/app/storage
       - ./docker/entrypoints:/app/docker/entrypoints:ro
